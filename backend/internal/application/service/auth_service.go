@@ -10,9 +10,10 @@ import (
 	"phd-job-platform/internal/infrastructure/auth"
 )
 
+// Authentication error definitions
 var (
 	ErrEmailAlreadyExists = errors.New("email already exists")
-	ErrInvalidCredentials = errors.New("invalid email or password")
+	ErrInvalidCredentials = errors.New("invalid email or password") 
 	ErrUserNotFound       = errors.New("user not found")
 )
 

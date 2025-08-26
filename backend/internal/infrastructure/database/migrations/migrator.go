@@ -35,6 +35,7 @@ func (m *Migrator) Migrate() error {
 		new(model.Jobseeker),
 		new(model.Job),
 		new(model.Application),
+		new(model.VerificationTokenModel),
 	}
 
 	// 同步表结构
@@ -84,6 +85,11 @@ func (m *Migrator) CreateIndexes() error {
 		{"idx_applications_job_id", "applications", "job_id", false},
 		{"idx_applications_jobseeker_id", "applications", "jobseeker_id", false},
 		{"idx_applications_job_jobseeker", "applications", "job_id, jobseeker_id", true},
+		{"idx_verification_tokens_token", "verification_tokens", "token", true},
+		{"idx_verification_tokens_user_id", "verification_tokens", "user_id", false},
+		{"idx_verification_tokens_type", "verification_tokens", "type", false},
+		{"idx_verification_tokens_target", "verification_tokens", "target", false},
+		{"idx_verification_tokens_expires_at", "verification_tokens", "expires_at", false},
 	}
 
 	for _, idx := range indexes {

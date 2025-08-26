@@ -6,20 +6,25 @@ import (
 	"time"
 )
 
+// Config holds all application configuration
 type Config struct {
 	App      AppConfig
 	Database DatabaseConfig
 	JWT      JWTConfig
 	Server   ServerConfig
 	Log      LogConfig
+	OSS      OSSConfig
+	Email    EmailConfig
 }
 
+// AppConfig contains basic application settings
 type AppConfig struct {
 	Env  string
 	Host string
 	Port int
 }
 
+// DatabaseConfig contains database connection settings
 type DatabaseConfig struct {
 	Type     string
 	Path     string
@@ -30,22 +35,46 @@ type DatabaseConfig struct {
 	Password string
 }
 
+// JWTConfig contains JWT token configuration
 type JWTConfig struct {
 	Secret    string
 	ExpiresIn time.Duration
 }
 
+// ServerConfig contains HTTP server settings
 type ServerConfig struct {
 	CORSOrigins      string
 	RateLimit        int
 	RateLimitWindow  time.Duration
 }
 
+// LogConfig contains logging configuration
 type LogConfig struct {
 	Level  string
 	Format string
 }
 
+// OSSConfig contains Aliyun OSS configuration
+type OSSConfig struct {
+	Endpoint        string
+	AccessKeyID     string
+	AccessKeySecret string
+	BucketName      string
+	Domain          string // CDN域名
+	Region          string
+}
+
+// EmailConfig contains email service configuration
+type EmailConfig struct {
+	SMTPHost     string
+	SMTPPort     int
+	SMTPUsername string
+	SMTPPassword string
+	FromEmail    string
+	FromName     string
+}
+
+// Load reads configuration from environment variables
 func Load() *Config {
 	return &Config{
 		App: AppConfig{
@@ -74,6 +103,22 @@ func Load() *Config {
 		Log: LogConfig{
 			Level:  getEnv("LOG_LEVEL", "info"),
 			Format: getEnv("LOG_FORMAT", "json"),
+		},
+		OSS: OSSConfig{
+			Endpoint:        getEnv("OSS_ENDPOINT", ""),
+			AccessKeyID:     getEnv("OSS_ACCESS_KEY_ID", ""),
+			AccessKeySecret: getEnv("OSS_ACCESS_KEY_SECRET", ""),
+			BucketName:      getEnv("OSS_BUCKET_NAME", ""),
+			Domain:          getEnv("OSS_DOMAIN", ""),
+			Region:          getEnv("OSS_REGION", "oss-cn-hangzhou"),
+		},
+		Email: EmailConfig{
+			SMTPHost:     getEnv("SMTP_HOST", ""),
+			SMTPPort:     getEnvAsInt("SMTP_PORT", 587),
+			SMTPUsername: getEnv("SMTP_USERNAME", ""),
+			SMTPPassword: getEnv("SMTP_PASSWORD", ""),
+			FromEmail:    getEnv("FROM_EMAIL", ""),
+			FromName:     getEnv("FROM_NAME", "博士求职平台"),
 		},
 	}
 }

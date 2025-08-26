@@ -5,10 +5,12 @@ import (
 	"os"
 )
 
+// Logger provides structured logging functionality
 type Logger struct {
 	*slog.Logger
 }
 
+// New creates a new logger instance with specified level and format
 func New(level, format string) *Logger {
 	var handler slog.Handler
 	
@@ -39,6 +41,7 @@ func New(level, format string) *Logger {
 	return &Logger{Logger: logger}
 }
 
+// WithFields creates a new logger instance with additional fields
 func (l *Logger) WithFields(fields map[string]interface{}) *Logger {
 	args := make([]interface{}, 0, len(fields)*2)
 	for k, v := range fields {
