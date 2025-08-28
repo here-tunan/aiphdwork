@@ -56,7 +56,7 @@ func NewJobseeker(userID int64, name, phone, educationLevel, bio string) (*Jobse
 	}
 
 	now := time.Now()
-	
+
 	return &Jobseeker{
 		userID:         userID,
 		name:           name,
@@ -69,7 +69,7 @@ func NewJobseeker(userID int64, name, phone, educationLevel, bio string) (*Jobse
 }
 
 // NewJobseekerWithID 从数据库加载求职者（带ID）
-func NewJobseekerWithID(id, userID int64, name, phone, educationLevel, bio string, 
+func NewJobseekerWithID(id, userID int64, name, phone, educationLevel, bio string,
 	createdAt, updatedAt time.Time) *Jobseeker {
 	return &Jobseeker{
 		id:             id,
@@ -86,6 +86,11 @@ func NewJobseekerWithID(id, userID int64, name, phone, educationLevel, bio strin
 // ID 获取求职者ID
 func (j *Jobseeker) ID() int64 {
 	return j.id
+}
+
+// SetID 设置求职者ID（用于数据库插入后设置生成的ID）
+func (j *Jobseeker) SetID(id int64) {
+	j.id = id
 }
 
 // UserID 获取关联的用户ID

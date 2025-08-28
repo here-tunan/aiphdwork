@@ -2,7 +2,6 @@ package entity
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 )
@@ -14,33 +13,55 @@ type Job struct {
 	title        string
 	description  string
 	requirements string
-	salaryMin    int
-	salaryMax    int
+	jobType      string // full-time, part-time, contract, internship
+	level        string // entry, mid, senior, lead
+	salaryMin    *int64
+	salaryMax    *int64
 	location     string
-	status       string
-	viewCount    int
+	remote       bool
+	tags         []string
+	isActive     bool
+	expiresAt    *time.Time
 	createdAt    time.Time
 	updatedAt    time.Time
 }
 
-// 职位状态常量
+// 职位类型常量
 const (
-	JobStatusActive   = "active"
-	JobStatusInactive = "inactive"
-	JobStatusClosed   = "closed"
+	JobTypeFullTime   = "full-time"
+	JobTypePartTime   = "part-time"
+	JobTypeContract   = "contract"
+	JobTypeInternship = "internship"
 )
 
-// 有效职位状态列表
-var validJobStatuses = map[string]bool{
-	JobStatusActive:   true,
-	JobStatusInactive: true,
-	JobStatusClosed:   true,
+// 职位级别常量
+const (
+	JobLevelEntry  = "entry"
+	JobLevelMid    = "mid"
+	JobLevelSenior = "senior"
+	JobLevelLead   = "lead"
+)
+
+// 有效职位类型列表
+var validJobTypes = map[string]bool{
+	JobTypeFullTime:   true,
+	JobTypePartTime:   true,
+	JobTypeContract:   true,
+	JobTypeInternship: true,
+}
+
+// 有效职位级别列表
+var validJobLevels = map[string]bool{
+	JobLevelEntry:  true,
+	JobLevelMid:    true,
+	JobLevelSenior: true,
+	JobLevelLead:   true,
 }
 
 // NewJob 创建新职位
-func NewJob(companyID int64, title, description, requirements string, 
-	salaryMin, salaryMax int, location string) (*Job, error) {
-	
+func NewJob(companyID int64, title, description, requirements, jobType, level string,
+	salaryMin, salaryMax *int64, location string, remote bool, tags []string, expiresAt *time.Time) (*Job, error) {
+
 	title = strings.TrimSpace(title)
 	if title == "" {
 		return nil, errors.New("job title cannot be empty")
@@ -50,58 +71,97 @@ func NewJob(companyID int64, title, description, requirements string,
 		return nil, errors.New("job title too long (max 255 characters)")
 	}
 
-	if salaryMin < 0 {
+	if description = strings.TrimSpace(description); description == "" {
+		return nil, errors.New("job description cannot be empty")
+	}
+
+	if requirements = strings.TrimSpace(requirements); requirements == "" {
+		return nil, errors.New("job requirements cannot be empty")
+	}
+
+	jobType = strings.TrimSpace(strings.ToLower(jobType))
+	if !validJobTypes[jobType] {
+		return nil, errors.New("invalid job type: must be full-time, part-time, contract, or internship")
+	}
+
+	level = strings.TrimSpace(strings.ToLower(level))
+	if !validJobLevels[level] {
+		return nil, errors.New("invalid job level: must be entry, mid, senior, or lead")
+	}
+
+	if salaryMin != nil && *salaryMin < 0 {
 		return nil, errors.New("minimum salary cannot be negative")
 	}
 
-	if salaryMax < 0 {
+	if salaryMax != nil && *salaryMax < 0 {
 		return nil, errors.New("maximum salary cannot be negative")
 	}
 
-	if salaryMin > 0 && salaryMax > 0 && salaryMin > salaryMax {
+	if salaryMin != nil && salaryMax != nil && *salaryMin > *salaryMax {
 		return nil, errors.New("minimum salary cannot be greater than maximum salary")
 	}
 
 	location = strings.TrimSpace(location)
+	if location == "" {
+		return nil, errors.New("location cannot be empty")
+	}
+
 	if len(location) > 255 {
 		return nil, errors.New("location too long (max 255 characters)")
 	}
 
+	if expiresAt != nil && expiresAt.Before(time.Now()) {
+		return nil, errors.New("expiration time cannot be in the past")
+	}
+
 	now := time.Now()
-	
+
 	return &Job{
 		companyID:    companyID,
 		title:        title,
-		description:  strings.TrimSpace(description),
-		requirements: strings.TrimSpace(requirements),
+		description:  description,
+		requirements: requirements,
+		jobType:      jobType,
+		level:        level,
 		salaryMin:    salaryMin,
 		salaryMax:    salaryMax,
 		location:     location,
-		status:       JobStatusActive, // 默认为活跃状态
-		viewCount:    0,
+		remote:       remote,
+		tags:         tags,
+		isActive:     true, // 默认为活跃状态
+		expiresAt:    expiresAt,
 		createdAt:    now,
 		updatedAt:    now,
 	}, nil
 }
 
 // NewJobWithID 从数据库加载职位（带ID）
-func NewJobWithID(id, companyID int64, title, description, requirements string,
-	salaryMin, salaryMax int, location, status string, viewCount int,
-	createdAt, updatedAt time.Time) *Job {
+func NewJobWithID(id, companyID int64, title, description, requirements, jobType, level string,
+	salaryMin, salaryMax *int64, location string, remote bool, tags []string, isActive bool,
+	expiresAt *time.Time, createdAt, updatedAt time.Time) *Job {
 	return &Job{
 		id:           id,
 		companyID:    companyID,
 		title:        title,
 		description:  description,
 		requirements: requirements,
+		jobType:      jobType,
+		level:        level,
 		salaryMin:    salaryMin,
 		salaryMax:    salaryMax,
 		location:     location,
-		status:       status,
-		viewCount:    viewCount,
+		remote:       remote,
+		tags:         tags,
+		isActive:     isActive,
+		expiresAt:    expiresAt,
 		createdAt:    createdAt,
 		updatedAt:    updatedAt,
 	}
+}
+
+// SetID 设置职位ID（用于数据库插入后设置生成的ID）
+func (j *Job) SetID(id int64) {
+	j.id = id
 }
 
 // ID 获取职位ID
@@ -129,13 +189,23 @@ func (j *Job) Requirements() string {
 	return j.requirements
 }
 
+// Type 获取职位类型
+func (j *Job) Type() string {
+	return j.jobType
+}
+
+// Level 获取职位级别
+func (j *Job) Level() string {
+	return j.level
+}
+
 // SalaryMin 获取最低薪资
-func (j *Job) SalaryMin() int {
+func (j *Job) SalaryMin() *int64 {
 	return j.salaryMin
 }
 
 // SalaryMax 获取最高薪资
-func (j *Job) SalaryMax() int {
+func (j *Job) SalaryMax() *int64 {
 	return j.salaryMax
 }
 
@@ -144,14 +214,24 @@ func (j *Job) Location() string {
 	return j.location
 }
 
-// Status 获取职位状态
-func (j *Job) Status() string {
-	return j.status
+// Remote 获取是否支持远程工作
+func (j *Job) Remote() bool {
+	return j.remote
 }
 
-// ViewCount 获取浏览次数
-func (j *Job) ViewCount() int {
-	return j.viewCount
+// Tags 获取职位标签
+func (j *Job) Tags() []string {
+	return j.tags
+}
+
+// IsActive 获取职位是否活跃
+func (j *Job) IsActive() bool {
+	return j.isActive && (j.expiresAt == nil || j.expiresAt.After(time.Now()))
+}
+
+// ExpiresAt 获取过期时间
+func (j *Job) ExpiresAt() *time.Time {
+	return j.expiresAt
 }
 
 // CreatedAt 获取创建时间
@@ -181,28 +261,64 @@ func (j *Job) UpdateTitle(title string) error {
 }
 
 // UpdateDescription 更新职位描述
-func (j *Job) UpdateDescription(description string) {
-	j.description = strings.TrimSpace(description)
+func (j *Job) UpdateDescription(description string) error {
+	description = strings.TrimSpace(description)
+	if description == "" {
+		return errors.New("job description cannot be empty")
+	}
+
+	j.description = description
 	j.updatedAt = time.Now()
+	return nil
 }
 
 // UpdateRequirements 更新职位要求
-func (j *Job) UpdateRequirements(requirements string) {
-	j.requirements = strings.TrimSpace(requirements)
+func (j *Job) UpdateRequirements(requirements string) error {
+	requirements = strings.TrimSpace(requirements)
+	if requirements == "" {
+		return errors.New("job requirements cannot be empty")
+	}
+
+	j.requirements = requirements
 	j.updatedAt = time.Now()
+	return nil
+}
+
+// UpdateType 更新职位类型
+func (j *Job) UpdateType(jobType string) error {
+	jobType = strings.TrimSpace(strings.ToLower(jobType))
+	if !validJobTypes[jobType] {
+		return errors.New("invalid job type: must be full-time, part-time, contract, or internship")
+	}
+
+	j.jobType = jobType
+	j.updatedAt = time.Now()
+	return nil
+}
+
+// UpdateLevel 更新职位级别
+func (j *Job) UpdateLevel(level string) error {
+	level = strings.TrimSpace(strings.ToLower(level))
+	if !validJobLevels[level] {
+		return errors.New("invalid job level: must be entry, mid, senior, or lead")
+	}
+
+	j.level = level
+	j.updatedAt = time.Now()
+	return nil
 }
 
 // UpdateSalary 更新薪资范围
-func (j *Job) UpdateSalary(salaryMin, salaryMax int) error {
-	if salaryMin < 0 {
+func (j *Job) UpdateSalary(salaryMin, salaryMax *int64) error {
+	if salaryMin != nil && *salaryMin < 0 {
 		return errors.New("minimum salary cannot be negative")
 	}
 
-	if salaryMax < 0 {
+	if salaryMax != nil && *salaryMax < 0 {
 		return errors.New("maximum salary cannot be negative")
 	}
 
-	if salaryMin > 0 && salaryMax > 0 && salaryMin > salaryMax {
+	if salaryMin != nil && salaryMax != nil && *salaryMin > *salaryMax {
 		return errors.New("minimum salary cannot be greater than maximum salary")
 	}
 
@@ -215,6 +331,10 @@ func (j *Job) UpdateSalary(salaryMin, salaryMax int) error {
 // UpdateLocation 更新工作地点
 func (j *Job) UpdateLocation(location string) error {
 	location = strings.TrimSpace(location)
+	if location == "" {
+		return errors.New("location cannot be empty")
+	}
+
 	if len(location) > 255 {
 		return errors.New("location too long (max 255 characters)")
 	}
@@ -224,84 +344,65 @@ func (j *Job) UpdateLocation(location string) error {
 	return nil
 }
 
-// UpdateStatus 更新职位状态
-func (j *Job) UpdateStatus(status string) error {
-	status = strings.TrimSpace(strings.ToLower(status))
-	if !validJobStatuses[status] {
-		return errors.New("invalid job status: must be active, inactive, or closed")
+// UpdateRemote 更新远程工作支持
+func (j *Job) UpdateRemote(remote bool) {
+	j.remote = remote
+	j.updatedAt = time.Now()
+}
+
+// UpdateTags 更新职位标签
+func (j *Job) UpdateTags(tags []string) {
+	j.tags = tags
+	j.updatedAt = time.Now()
+}
+
+// UpdateExpiresAt 更新过期时间
+func (j *Job) UpdateExpiresAt(expiresAt *time.Time) error {
+	if expiresAt != nil && expiresAt.Before(time.Now()) {
+		return errors.New("expiration time cannot be in the past")
 	}
 
-	j.status = status
+	j.expiresAt = expiresAt
 	j.updatedAt = time.Now()
 	return nil
 }
 
-// IncrementViewCount 增加浏览次数
-func (j *Job) IncrementViewCount() {
-	j.viewCount++
-	j.updatedAt = time.Now()
-}
-
 // Activate 激活职位
 func (j *Job) Activate() {
-	j.status = JobStatusActive
+	j.isActive = true
 	j.updatedAt = time.Now()
 }
 
 // Deactivate 停用职位
 func (j *Job) Deactivate() {
-	j.status = JobStatusInactive
+	j.isActive = false
 	j.updatedAt = time.Now()
-}
-
-// Close 关闭职位
-func (j *Job) Close() {
-	j.status = JobStatusClosed
-	j.updatedAt = time.Now()
-}
-
-// IsActive 检查职位是否活跃
-func (j *Job) IsActive() bool {
-	return j.status == JobStatusActive
-}
-
-// IsInactive 检查职位是否停用
-func (j *Job) IsInactive() bool {
-	return j.status == JobStatusInactive
-}
-
-// IsClosed 检查职位是否关闭
-func (j *Job) IsClosed() bool {
-	return j.status == JobStatusClosed
 }
 
 // HasSalaryRange 检查是否设置了薪资范围
 func (j *Job) HasSalaryRange() bool {
-	return j.salaryMin > 0 || j.salaryMax > 0
+	return j.salaryMin != nil || j.salaryMax != nil
 }
 
-// GetSalaryRangeString 获取薪资范围字符串表示
-func (j *Job) GetSalaryRangeString() string {
-	if j.salaryMin == 0 && j.salaryMax == 0 {
-		return "薪资面议"
-	}
-	
-	if j.salaryMin > 0 && j.salaryMax > 0 {
-		return fmt.Sprintf("%d - %d", j.salaryMin, j.salaryMax)
-	}
-	
-	if j.salaryMin > 0 {
-		return fmt.Sprintf("%d+", j.salaryMin)
-	}
-	
-	return fmt.Sprintf("不超过%d", j.salaryMax)
+// IsExpired 检查职位是否已过期
+func (j *Job) IsExpired() bool {
+	return j.expiresAt != nil && j.expiresAt.Before(time.Now())
 }
 
-// GetValidJobStatuses 返回所有有效职位状态列表
-func GetValidJobStatuses() []string {
-	statuses := make([]string, 0, len(validJobStatuses))
-	for status := range validJobStatuses {
-		statuses = append(statuses, status)
+// GetValidJobTypes 返回所有有效职位类型列表
+func GetValidJobTypes() []string {
+	types := make([]string, 0, len(validJobTypes))
+	for jobType := range validJobTypes {
+		types = append(types, jobType)
 	}
-	return statuses
+	return types
+}
+
+// GetValidJobLevels 返回所有有效职位级别列表
+func GetValidJobLevels() []string {
+	levels := make([]string, 0, len(validJobLevels))
+	for level := range validJobLevels {
+		levels = append(levels, level)
+	}
+	return levels
 }

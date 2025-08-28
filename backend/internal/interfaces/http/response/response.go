@@ -25,7 +25,7 @@ func Success(c *fiber.Ctx, data interface{}, message ...string) error {
 	if len(message) > 0 {
 		msg = message[0]
 	}
-	
+
 	return c.JSON(APIResponse{
 		Success: true,
 		Message: msg,
@@ -39,7 +39,7 @@ func Error(c *fiber.Ctx, statusCode int, code, message string, details ...string
 	if len(details) > 0 {
 		detail = details[0]
 	}
-	
+
 	return c.Status(statusCode).JSON(APIResponse{
 		Success: false,
 		Message: "Request failed",
@@ -76,16 +76,20 @@ func InternalServerError(c *fiber.Ctx, message string, details ...string) error 
 	return Error(c, fiber.StatusInternalServerError, "INTERNAL_SERVER_ERROR", message, details...)
 }
 
+// OK 200成功响应
+func OK(c *fiber.Ctx, message string, data interface{}) error {
+	return c.JSON(APIResponse{
+		Success: true,
+		Message: message,
+		Data:    data,
+	})
+}
+
 // Created 201创建成功响应
-func Created(c *fiber.Ctx, data interface{}, message ...string) error {
-	msg := "Created successfully"
-	if len(message) > 0 {
-		msg = message[0]
-	}
-	
+func Created(c *fiber.Ctx, message string, data interface{}) error {
 	return c.Status(fiber.StatusCreated).JSON(APIResponse{
 		Success: true,
-		Message: msg,
+		Message: message,
 		Data:    data,
 	})
 }

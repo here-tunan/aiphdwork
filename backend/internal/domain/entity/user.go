@@ -8,14 +8,16 @@ import (
 
 // User 用户聚合根
 type User struct {
-	id            int64
-	email         *value_object.Email
-	passwordHash  string
-	role          *value_object.Role
-	loginAttempts int
-	lastLoginAt   time.Time
-	createdAt     time.Time
-	updatedAt     time.Time
+	id              int64
+	email           *value_object.Email
+	passwordHash    string
+	role            *value_object.Role
+	avatarURL       string
+	emailVerifiedAt *time.Time
+	loginAttempts   int
+	lastLoginAt     time.Time
+	createdAt       time.Time
+	updatedAt       time.Time
 }
 
 // NewUser 创建新用户
@@ -34,16 +36,18 @@ func NewUser(email *value_object.Email, passwordHash string, role *value_object.
 
 // NewUserWithID 从数据库加载用户（带ID）
 func NewUserWithID(id int64, email *value_object.Email, passwordHash string, role *value_object.Role,
-	loginAttempts int, lastLoginAt, createdAt, updatedAt time.Time) *User {
+	avatarURL string, emailVerifiedAt *time.Time, loginAttempts int, lastLoginAt, createdAt, updatedAt time.Time) *User {
 	return &User{
-		id:            id,
-		email:         email,
-		passwordHash:  passwordHash,
-		role:          role,
-		loginAttempts: loginAttempts,
-		lastLoginAt:   lastLoginAt,
-		createdAt:     createdAt,
-		updatedAt:     updatedAt,
+		id:              id,
+		email:           email,
+		passwordHash:    passwordHash,
+		role:            role,
+		avatarURL:       avatarURL,
+		emailVerifiedAt: emailVerifiedAt,
+		loginAttempts:   loginAttempts,
+		lastLoginAt:     lastLoginAt,
+		createdAt:       createdAt,
+		updatedAt:       updatedAt,
 	}
 }
 
@@ -148,4 +152,33 @@ func (u *User) IsActive() bool {
 	// 在MVP版本中，我们简化用户状态管理
 	// 所有注册的用户都被认为是激活状态
 	return true
+}
+
+// AvatarURL 获取头像URL
+func (u *User) AvatarURL() string {
+	return u.avatarURL
+}
+
+// SetAvatarURL 设置头像URL
+func (u *User) SetAvatarURL(url string) {
+	u.avatarURL = url
+	u.updatedAt = time.Now()
+}
+
+// EmailVerifiedAt 获取邮箱验证时间
+func (u *User) EmailVerifiedAt() *time.Time {
+	return u.emailVerifiedAt
+}
+
+// IsEmailVerified 检查邮箱是否已验证
+func (u *User) IsEmailVerified() bool {
+	return u.emailVerifiedAt != nil
+}
+
+// VerifyEmail 验证邮箱
+func (u *User) VerifyEmail() error {
+	now := time.Now()
+	u.emailVerifiedAt = &now
+	u.updatedAt = time.Now()
+	return nil
 }

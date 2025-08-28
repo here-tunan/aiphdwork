@@ -3,8 +3,9 @@ package email
 import (
 	"fmt"
 
-	"github.com/aliyun/alibaba-cloud-sdk-go/services/dm"
 	"phd-job-platform/internal/infrastructure/config"
+
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/dm"
 )
 
 // EmailService handles email sending operations via Aliyun DirectMail
@@ -28,11 +29,12 @@ type VerificationEmailData struct {
 
 // NewEmailService creates a new email service instance
 func NewEmailService(cfg *config.EmailConfig) (*EmailService, error) {
-	if cfg.SMTPHost == "" || cfg.SMTPUsername == "" || cfg.SMTPPassword == "" {
-		return nil, fmt.Errorf("email configuration is incomplete")
+	if cfg.FromEmail == "" || cfg.AccessKeyID == "" || cfg.AccessKeySecret == "" {
+		return nil, fmt.Errorf("email configuration is incomplete: need FROM_EMAIL, ALIYUN_ACCESS_KEY_ID and ALIYUN_ACCESS_KEY_SECRET")
 	}
 
-	client, err := dm.NewClientWithAccessKey("cn-hangzhou", cfg.SMTPUsername, cfg.SMTPPassword)
+	// 使用阿里云AccessKey创建DirectMail客户端
+	client, err := dm.NewClientWithAccessKey("cn-hangzhou", cfg.AccessKeyID, cfg.AccessKeySecret)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create DirectMail client: %w", err)
 	}
@@ -99,7 +101,7 @@ func (s *EmailService) SendPasswordResetEmail(toEmail, toName, resetURL string) 
 
 func (s *EmailService) getVerificationEmailTemplate(data VerificationEmailData) EmailTemplate {
 	subject := fmt.Sprintf("验证您的%s账户", data.CompanyName)
-	
+
 	body := fmt.Sprintf(`
 <!DOCTYPE html>
 <html>
@@ -134,7 +136,7 @@ func (s *EmailService) getVerificationEmailTemplate(data VerificationEmailData) 
         </div>
         <div class="footer">
             <p>此邮件由系统自动发送，请勿回复。</p>
-            <p>&copy; 2024 %s. 保留所有权利。</p>
+            <p>&copy; 2025 %s. 保留所有权利。</p>
         </div>
     </div>
 </body>
@@ -148,7 +150,7 @@ func (s *EmailService) getVerificationEmailTemplate(data VerificationEmailData) 
 
 func (s *EmailService) getPasswordResetEmailTemplate(data VerificationEmailData) EmailTemplate {
 	subject := fmt.Sprintf("重置您的%s账户密码", data.CompanyName)
-	
+
 	body := fmt.Sprintf(`
 <!DOCTYPE html>
 <html>
@@ -206,7 +208,7 @@ func (s *EmailService) getPasswordResetEmailTemplate(data VerificationEmailData)
 // SendWelcomeEmail sends a welcome message to new users
 func (s *EmailService) SendWelcomeEmail(toEmail, toName string) error {
 	subject := fmt.Sprintf("欢迎加入%s！", s.config.FromName)
-	
+
 	body := fmt.Sprintf(`
 <!DOCTYPE html>
 <html>

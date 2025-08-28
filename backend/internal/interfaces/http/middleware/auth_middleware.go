@@ -1,13 +1,14 @@
-package auth
+package middleware
 
 import (
+	"phd-job-platform/internal/infrastructure/auth"
 	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
 
-// AuthMiddleware creates JWT authentication middleware
-func AuthMiddleware(jwtService *JWTService) fiber.Handler {
+// JWTMiddleware creates JWT authentication middleware
+func JWTMiddleware(jwtService *auth.JWTService) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		// Get Authorization header
 		authHeader := c.Get("Authorization")
@@ -34,9 +35,9 @@ func AuthMiddleware(jwtService *JWTService) fiber.Handler {
 		if err != nil {
 			var message string
 			switch err {
-			case ErrTokenExpired:
+			case auth.ErrTokenExpired:
 				message = "Token has expired"
-			case ErrInvalidToken:
+			case auth.ErrInvalidToken:
 				message = "Invalid token"
 			default:
 				message = "Token validation failed"

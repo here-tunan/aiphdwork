@@ -25,13 +25,15 @@ func NewUserRepository(db *xorm.Engine) repository.UserRepository {
 func (r *UserRepositoryImpl) Create(user *entity.User) error {
 	// Convert domain entity to database model
 	userModel := &model.User{
-		Email:        user.Email().Value(),
-		PasswordHash: user.PasswordHash(),
-		Role:         user.Role().Value(),
-		LoginAttempts: user.LoginAttempts(),
-		LastLoginAt:  user.LastLoginAt(),
-		CreatedAt:    user.CreatedAt(),
-		UpdatedAt:    user.UpdatedAt(),
+		Email:           user.Email().Value(),
+		PasswordHash:    user.PasswordHash(),
+		Role:            user.Role().Value(),
+		AvatarURL:       user.AvatarURL(),
+		EmailVerifiedAt: user.EmailVerifiedAt(),
+		LoginAttempts:   user.LoginAttempts(),
+		LastLoginAt:     user.LastLoginAt(),
+		CreatedAt:       user.CreatedAt(),
+		UpdatedAt:       user.UpdatedAt(),
 	}
 
 	// Insert into database
@@ -76,13 +78,15 @@ func (r *UserRepositoryImpl) GetByID(id int64) (*entity.User, error) {
 // Update updates user information
 func (r *UserRepositoryImpl) Update(user *entity.User) error {
 	userModel := &model.User{
-		ID:           user.ID(),
-		Email:        user.Email().Value(),
-		PasswordHash: user.PasswordHash(),
-		Role:         user.Role().Value(),
-		LoginAttempts: user.LoginAttempts(),
-		LastLoginAt:  user.LastLoginAt(),
-		UpdatedAt:    user.UpdatedAt(),
+		ID:              user.ID(),
+		Email:           user.Email().Value(),
+		PasswordHash:    user.PasswordHash(),
+		Role:            user.Role().Value(),
+		AvatarURL:       user.AvatarURL(),
+		EmailVerifiedAt: user.EmailVerifiedAt(),
+		LoginAttempts:   user.LoginAttempts(),
+		LastLoginAt:     user.LastLoginAt(),
+		UpdatedAt:       user.UpdatedAt(),
 	}
 
 	_, err := r.db.ID(userModel.ID).Update(userModel)
@@ -114,6 +118,8 @@ func (r *UserRepositoryImpl) modelToEntity(userModel *model.User) (*entity.User,
 		email,
 		userModel.PasswordHash, // Already hashed
 		role,
+		userModel.AvatarURL,
+		userModel.EmailVerifiedAt,
 		userModel.LoginAttempts,
 		userModel.LastLoginAt,
 		userModel.CreatedAt,

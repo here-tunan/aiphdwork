@@ -7,6 +7,7 @@ import (
 	"phd-job-platform/internal/domain/entity"
 	"phd-job-platform/internal/domain/repository"
 	"phd-job-platform/internal/domain/value_object"
+	"phd-job-platform/internal/infrastructure/config"
 	"phd-job-platform/internal/infrastructure/email"
 )
 
@@ -15,6 +16,7 @@ type VerificationService struct {
 	tokenRepo    repository.VerificationTokenRepository
 	userRepo     repository.UserRepository
 	emailService *email.EmailService
+	config       *config.EmailConfig
 }
 
 // NewVerificationService creates a new verification service instance
@@ -22,11 +24,13 @@ func NewVerificationService(
 	tokenRepo repository.VerificationTokenRepository,
 	userRepo repository.UserRepository,
 	emailService *email.EmailService,
+	emailConfig *config.EmailConfig,
 ) *VerificationService {
 	return &VerificationService{
 		tokenRepo:    tokenRepo,
 		userRepo:     userRepo,
 		emailService: emailService,
+		config:       emailConfig,
 	}
 }
 
@@ -67,7 +71,7 @@ func (s *VerificationService) SendEmailVerification(userID int64, email string) 
 	}
 
 	// 构造验证链接
-	verifyURL := fmt.Sprintf("https://yoursite.com/auth/verify-email?token=%s", token.Token)
+	verifyURL := fmt.Sprintf("%s/auth/verify-email?token=%s", s.config.FrontendURL, token.Token)
 
 	// 发送验证邮件
 	err = s.emailService.SendVerificationEmail(email, user.Email().String(), verifyURL)
@@ -154,6 +158,18 @@ func (s *VerificationService) VerifyEmailToken(tokenStr string) (*entity.User, e
 		return nil, fmt.Errorf("failed to update token: %w", err)
 	}
 
+	// 更新用户的邮箱验证状态
+	err = user.VerifyEmail()
+	if err != nil {
+		return nil, fmt.Errorf("failed to verify user email: %w", err)
+	}
+
+	// 保存用户的邮箱验证状态到数据库
+	err = s.userRepo.Update(user)
+	if err != nil {
+		return nil, fmt.Errorf("failed to update user verification status: %w", err)
+	}
+
 	return user, nil
 }
 
@@ -202,8 +218,8 @@ func (s *VerificationService) SendPasswordResetToken(emailStr string) error {
 	if err != nil {
 		return fmt.Errorf("invalid email address: %w", err)
 	}
-	
-	// 通过邮箱查找用户  
+
+	// 通过邮箱查找用户
 	user, err := s.userRepo.GetByEmail(emailVO)
 	if err != nil {
 		// 为了安全，不暴露用户是否存在
@@ -239,7 +255,7 @@ func (s *VerificationService) SendPasswordResetToken(emailStr string) error {
 	}
 
 	// 构造重置链接
-	resetURL := fmt.Sprintf("https://yoursite.com/auth/reset-password?token=%s", token.Token)
+	resetURL := fmt.Sprintf("%s/auth/reset-password?token=%s", s.config.FrontendURL, token.Token)
 
 	// 发送密码重置邮件
 	err = s.emailService.SendPasswordResetEmail(emailStr, user.Email().String(), resetURL)

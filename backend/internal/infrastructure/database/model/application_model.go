@@ -10,7 +10,9 @@ type Application struct {
 	JobID       int64     `xorm:"bigint notnull index 'job_id'" json:"job_id"`
 	JobseekerID int64     `xorm:"bigint notnull index 'jobseeker_id'" json:"jobseeker_id"`
 	Status      string    `xorm:"varchar(20) default('pending') 'status'" json:"status"`
-	Message     string    `xorm:"text 'message'" json:"message"`
+	CoverLetter string    `xorm:"text 'cover_letter'" json:"cover_letter"`
+	ResumeURL   string    `xorm:"varchar(500) 'resume_url'" json:"resume_url"`
+	Notes       string    `xorm:"text 'notes'" json:"notes"`
 	AppliedAt   time.Time `xorm:"datetime created 'applied_at'" json:"applied_at"`
 	UpdatedAt   time.Time `xorm:"datetime updated 'updated_at'" json:"updated_at"`
 }

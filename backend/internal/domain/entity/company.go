@@ -40,7 +40,7 @@ func NewCompany(userID int64, name, description, contactPerson, contactPhone str
 	}
 
 	now := time.Now()
-	
+
 	return &Company{
 		userID:        userID,
 		name:          name,
@@ -53,7 +53,7 @@ func NewCompany(userID int64, name, description, contactPerson, contactPhone str
 }
 
 // NewCompanyWithID 从数据库加载企业（带ID）
-func NewCompanyWithID(id, userID int64, name, description, contactPerson, contactPhone string, 
+func NewCompanyWithID(id, userID int64, name, description, contactPerson, contactPhone string,
 	createdAt, updatedAt time.Time) *Company {
 	return &Company{
 		id:            id,
@@ -70,6 +70,11 @@ func NewCompanyWithID(id, userID int64, name, description, contactPerson, contac
 // ID 获取企业ID
 func (c *Company) ID() int64 {
 	return c.id
+}
+
+// SetID 设置企业ID（用于数据库插入后设置生成的ID）
+func (c *Company) SetID(id int64) {
+	c.id = id
 }
 
 // UserID 获取关联的用户ID
